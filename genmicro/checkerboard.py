@@ -5,6 +5,9 @@ colour of the checkerboard form set A, the others set B. Each A tile and its nei
 a pair (180 pairs). For replicate r the pairs are put in a random order (seed 1000 + r), and the first
 1, 4, 16, 64 and 180 pairs give five nested training areas per set (0.018-3.2 mm^2). Models are trained on
 64 x 64 px crops lying inside their tiles.
+Replicates 0-2 place the grid at the corner of the band. From replicate 3 on, the whole grid is also shifted at random
+within the margin that the training band (2376 x 2640 px) leaves around the 18 x 20 tiles (up to 72 rows and 80
+columns; grid_offset), so that the tiles differ between replicates even when all 180 pairs are used.
 """
 import numpy as np
 import torch
@@ -28,6 +31,25 @@ def pairs():
     return out
 
 
+BAND = (2376, 2640)       # rows and columns of the training band
+SHIFT_FROM = 3            # replicates from this one on shift the grid within the band
+
+
+def grid_offset(rep):
+    """(dy, dx) of the tile grid in the training band: (0, 0) for replicates 0-2, a random shift within the margin of
+    the band after that."""
+    if rep < SHIFT_FROM:
+        return 0, 0
+    rng = np.random.default_rng(3000 + rep)
+    return int(rng.integers(0, BAND[0] - ROWS * T + 1)), int(rng.integers(0, BAND[1] - COLS * T + 1))
+
+
+def tile_box(t, rep=0):
+    """(y, x, h, w) of flat tile index t in the section for a replicate."""
+    dy, dx = grid_offset(rep)
+    return (t // COLS) * T + dy, (t % COLS) * T + dx, T, T
+
+
 def pair_order(rep):
     return np.random.default_rng(1000 + rep).permutation(ROWS * COLS // 2)
 
@@ -39,9 +61,10 @@ def chosen_tiles(rep, level):
     return {"A": [a for a, _ in chosen], "B": [b for _, b in chosen]}
 
 
-def tile_grid(band):
-    """band (H, W) tensor -> (ROWS * COLS, T, T) tiles."""
-    return band[:ROWS * T, :COLS * T].reshape(ROWS, T, COLS, T).permute(0, 2, 1, 3).reshape(ROWS * COLS, T, T)
+def tile_grid(band, rep=0):
+    """band (H, W) tensor -> (ROWS * COLS, T, T) tiles, with the grid placed for a replicate (grid_offset)."""
+    dy, dx = grid_offset(rep)
+    return band[dy:dy + ROWS * T, dx:dx + COLS * T].reshape(ROWS, T, COLS, T).permute(0, 2, 1, 3).reshape(ROWS * COLS, T, T)
 
 
 def crops_from(tiles, n, g):

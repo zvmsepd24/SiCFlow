@@ -54,11 +54,14 @@ differ in detail from those in the paper.
    python scripts/prepare_sic.py PATH_TO_STITCHED_TIFF
    ```
 
-2. **Checkerboard models and their evaluation**, for replicates 0, 1 and 2:
+2. **Checkerboard models and their evaluation**, for replicates 0 to 7. Replicates 0-2 place the grid of tiles at
+   the corner of the training band; replicates 3-7 also shift it at random within the band (`grid_offset` in
+   `genmicro/checkerboard.py`).
 
    ```bash
    python scripts/train_checkerboard.py 0
    python scripts/evaluate_checkerboard.py 0
+   python scripts/evaluate_delaunay.py 0 1 2 3 4 5 6 7   # Delaunay neighbor distance of the fibers (Table 1)
    ```
 
 3. **Models of the whole training band.**
@@ -67,27 +70,34 @@ differ in detail from those in the paper.
    python scripts/train_single_scale.py 64      # and 128, 256
    python scripts/train_two_scale.py 1          # seeds 1, 2, 3; layout and fiber model
    python scripts/evaluate_band_models.py       # all models, or a list of names
-   python scripts/evaluate_layout_sampler.py    # fiber model on real and generated layouts (Table S5)
+   python scripts/evaluate_layout_sampler.py    # fiber model on real and generated layouts
    ```
 
 4. **Figures and tables.** Each script writes to `figures/` or `tables/`.
 
-   The paper has five main figures; the scripts of steps 5 and 6 must have run for Figs. 3–5.
+   The figures of the paper (Figs. 1-4, Supplementary Figs. S1 and S2) and Tables 1 and S1 come from one script. It
+   reads the results of steps 2 and 5-8, needs the GPU for Fig. 4a and writes to `figures/simple/`:
+
+   ```bash
+   python scripts/fig_simple.py
+   ```
+
+   The other figure scripts draw earlier versions of these figures and further checks:
 
    | Script | Output |
    |---|---|
-   | `fig_setup.py` | Fig. 1: the section, the checkerboard, the two scales |
-   | `fig_generalization.py` | Fig. 2: copying, same-noise agreement and intrinsic dimension against training area |
-   | `fig_model_gap.py` | Fig. 3: convergence of descriptors; more data, sampler, network and training |
-   | `fig_tow_structure.py` | Fig. 4: tow bands, copying at the tow scale, copying against the number of crops |
-   | `fig_tow_window.py` | Fig. 5: the paired test at the tow scale; the two-scale model |
-   | `fig_memorization.py` | supplement: copying at all five areas |
-   | `fig_convergence.py` | supplement: all descriptors; intrinsic dimension of pixel and chord clouds |
-   | `fig_dimension_crops.py` | supplement: dimension of real windows against the number of crops, both scales |
+   | `fig_setup.py` | the section, the checkerboard, the two scales |
+   | `fig_generalization.py` | copying, same-noise agreement and intrinsic dimension against training area |
+   | `fig_model_gap.py` | convergence of descriptors; more data, sampler, network and training |
+   | `fig_tow_structure.py` | tow bands, copying at the tow scale, copying against the number of crops |
+   | `fig_tow_window.py` | the paired test at the tow scale; the two-scale model |
+   | `fig_memorization.py` | copying at all five areas |
+   | `fig_convergence.py` | all descriptors; intrinsic dimension of pixel and chord clouds |
+   | `fig_dimension_crops.py` | dimension of real windows against the number of crops, both scales |
    | `fig_examples.py` | fields of the whole-band models (earlier figure; replaced by `fig_tow_fields.py`) |
-   | `fig_structure.py` | two-point and chord statistics along and across the bands (supplement) |
-   | `fig_statistics.py` | FID, fiber and pore statistics of the whole-band models (supplement) |
-   | `supplement_tables.py` | Tables S1–S6 |
+   | `fig_structure.py` | two-point and chord statistics along and across the bands |
+   | `fig_statistics.py` | FID, fiber and pore statistics of the whole-band models |
+   | `supplement_tables.py` | tables of the earlier checks |
 
 Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `RHO` in `genmicro/train.py`).
 
@@ -116,7 +126,7 @@ Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `R
    trained with noise on the layout and stopped after 2000 steps (`fiber_stateaug2k_s{1,2,3}`); in the scripts it is
    `twoscale_early_2k_s{1,2,3}` (`TWO_SCALE` in `scripts/figstyle.py`). The same fiber model after 1000, 4000, 6000,
    8000 and 16000 steps (`stateaug1k`, `stateaugshort`, `stateaug6k`, `stateaug`, `stateauglong`; `twoscale_earlyshort_s*`,
-   `twoscale_early_{1k,6k,long}_s1`, `twoscale_early_s*`) is the training-length check of the supplement.
+   `twoscale_early_{1k,6k,long}_s1`, `twoscale_early_s*`) is the check of the training length.
 
    ```bash
    python scripts/train_two_scale.py 1 stateaug2k           # seeds 1, 2, 3: fiber model, 2000 steps
@@ -136,7 +146,7 @@ Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `R
    python scripts/train_two_scale.py 1 stateaugshort --cols 0:1320 --tag A   # fiber model on one half (paired test;
                                                             # also B on 1320:2640, seed 2 on A, and stateaug, stateauglong)
    python scripts/evaluate_tow_scale.py single64 twoscale_early_2k_s1 layouts/A_s1 layouts/B_s1   # tow statistics, copying
-   python scripts/evaluate_tow_dimension.py                 # intrinsic dimension of 0.53 mm layout windows (Fig. 5e)
+   python scripts/evaluate_tow_dimension.py                 # intrinsic dimension of 0.53 mm layout windows
    python scripts/evaluate_fiber_given_layout.py fiber_state_s1 fiber_stateaug2k_s1@0.5          # fiber models on real layouts
    python scripts/evaluate_fiber_pairs.py stateaugshort     # fiber models of the two halves from the same noise
                                                             # (no argument: stateaug, 8000 steps; also stateauglong)
@@ -145,10 +155,27 @@ Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `R
 
    | Script | Output |
    |---|---|
-   | `fig_tow_fields.py` | supplement: tow statistics of every model, along and across |
-   | `fig_tow_copying.py` | supplement: copying at the tow scale per model (also `scaling`, used by Fig. 4) |
-   | `fig_tow_paired.py` | earlier figure of the paired test at the tow scale (now part of Fig. 5) |
-   | `fig_fiber_given_layout.py` | supplement: the fiber model given a layout: copying without noise on the layout; fidelity against training steps |
+   | `fig_tow_fields.py` | tow statistics of every model, along and across |
+   | `fig_tow_copying.py` | copying at the tow scale per model (also `scaling` and `LAYOUTS`, used by `fig_simple.py`) |
+   | `fig_tow_paired.py` | earlier figure of the paired test at the tow scale (its helpers are used by `fig_simple.py`) |
+   | `fig_fiber_given_layout.py` | the fiber model given a layout: copying without noise on the layout; fidelity against training steps |
+
+   The paired test at the tow scale with two seeds of each half, a second split into interleaved strips (sets A and B
+   of two 660 px strips each), and the dependence of the dimension of real windows on the number of neighbors k:
+
+   ```bash
+   python scripts/train_layout.py B500_s2 --cols 1320:2640 --steps 500 --seed 2   # second seed of each half
+                                                            # (A on 0:1320, B on 1320:2640; 500, 1000 and 6000 steps)
+   python scripts/evaluate_tow_scale.py layouts/{A,B}{500,1000,}_s{1,2} --out paired_seeds   # all twelve together
+   python scripts/train_layout.py stripA500_s1 --cols 0:660 --extra 10:1320:1980 --steps 500 --seed 1
+   python scripts/train_layout.py stripB500_s1 --cols 660:1320 --extra 10:1980:2640 --steps 500 --seed 1
+                                                            # also stripA500_s2 (seed 2), and stripA_s1, stripA_s2,
+                                                            # stripB_s1 (6000 steps, the default)
+   python scripts/evaluate_tow_scale.py layouts/strip{A500_s1,A500_s2,B500_s1,A_s1,A_s2,B_s1} --out strips
+   python scripts/strips_summary.py                         # -> results/sic/towscale/strips/summary.json
+   python scripts/check_dimension_k_fiber.py                # dimension of real windows for k = 5, 10, 20 (printed)
+   python scripts/check_dimension_k_tow.py
+   ```
 
 
 7. **Checks of the test across models** (results in `results/sic/families/` and `results/sic/convergence/`).
@@ -170,9 +197,9 @@ Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `R
 
    | Script | Output |
    |---|---|
-   | `fig_families.py` | supplement: the paired test for other model families, and the likelihood gap |
-   | `fig_width.py` | supplement: the paired test for half and 1.5 times the network width |
-   | `integral_range.py` | supplement: integral range of the fiber and pore fractions of the section (representative area) |
+   | `fig_families.py` | the paired test for other model families, and the likelihood gap |
+   | `fig_width.py` | the paired test for half and 1.5 times the network width |
+   | `integral_range.py` | integral range of the fiber and pore fractions of the section (representative area) |
 
 8. **Section 99 of the specimen** (results in `results/sic/sections/`). The S200 series holds further sections of the
    same specimen. Section 99, 89 sections further in, has other fibers but the same plies; its left third is out of
@@ -194,4 +221,4 @@ Every model is sampled with one sampler, 32 Heun steps uniform in t (`STEPS`, `R
 
    | Script | Output |
    |---|---|
-   | `fig_independent.py` | supplement: section 99 as yardstick and as independent test set |
+   | `fig_independent.py` | section 99 as yardstick and as independent test set |

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# data: only the processed sections are shared (see README.md)
+data/*
+!data/sic/
+data/sic/*
+!data/sic/section_plane.npy
+!data/sic/sections/
+
+# outputs of the scripts
+results/
+figures/*
+!figures/.gitkeep
+tables/*
+!tables/.gitkeep

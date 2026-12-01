@@ -1,4 +1,4 @@
-"""Shared figure style: journal sizes, recessive axes, a validated categorical palette."""
+"""Shared figure style: journal sizes, recessive axes, matplotlib default colors (tab10) and named grays."""
 import matplotlib
 
 matplotlib.use("Agg")
@@ -6,10 +6,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 MM = 1 / 25.4
 SINGLE, DOUBLE = 88 * MM, 180 * MM
-INK, INK2, GRID = "#0b0b0b", "#52514e", "#d9d8d4"
-# first three slots of the reference categorical palette (pass all-pairs CVD checks)
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a"]
-BLUES = ["#c6dbf2", "#94bce8", "#5e9ad9", "#2a78d6", "#1b4f90"]  # light -> dark, one hue
+INK, INK2, GRID = "black", "dimgray", "lightgray"  # standard named colors
+# matplotlib default categorical colors (tab10)
+SERIES = ["tab:blue", "tab:orange", "tab:green"]
+BLUES = [plt.cm.Blues(v) for v in (0.3, 0.45, 0.6, 0.75, 0.9)]  # light -> dark, matplotlib Blues colormap
 
 plt.rcParams.update({
     "font.family": "sans-serif",

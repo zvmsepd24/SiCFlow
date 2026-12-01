@@ -32,7 +32,7 @@ OUT = ROOT / "results/sic/checkerboard"
 def main(rep, widths=None, tag=None):
     torch.backends.cudnn.benchmark = True
     OUT.mkdir(parents=True, exist_ok=True)
-    tiles = tile_grid(sic.load_plane())
+    tiles = tile_grid(sic.load_plane(), rep)
     g = torch.Generator(device="cuda").manual_seed(7000 + rep)
     cfg = UNET if widths is None else dict(UNET, widths=tuple(widths))
     prefix = f"rep{rep}" if tag is None else f"rep{rep}_{tag}"
@@ -51,7 +51,7 @@ def main(rep, widths=None, tag=None):
 
 def scratch(rep, steps=8000):
     torch.backends.cudnn.benchmark = True
-    tiles = tile_grid(sic.load_plane())
+    tiles = tile_grid(sic.load_plane(), rep)
     lev = len(STEPS) - 1
     idx = chosen_tiles(rep, lev)
     for s in "AB":

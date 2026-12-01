@@ -16,6 +16,7 @@ Copying: largest normalized cross-correlation of 256 generated windows with any 
 training tiles, and the same for held-out windows. Agreement: correlation between the windows A and B
 generate from the same noise.
 Usage: python scripts/evaluate_checkerboard.py REPLICATE [REPLICATE ...] -> results/sic/convergence/rep{R}.json
+       python scripts/evaluate_checkerboard.py 0 --tag w05 -> results/sic/convergence/width_w05_rep0.json (also w15)
        (replicate 0 also writes rep0_samples.npz, the generated windows and similarities shown in the figures)
 """
 import json
@@ -29,7 +30,8 @@ from scipy.stats import wasserstein_distance
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from genmicro import fibers, sic  # noqa: E402
-from genmicro.checkerboard import COLS, LEVELS, MM2_PER_TILE, K, T, agreement, chosen_tiles, match_tiles, tile_grid  # noqa: E402
+from genmicro.checkerboard import (COLS, LEVELS, MM2_PER_TILE, K, T, agreement, chosen_tiles, match_tiles,  # noqa: E402
+                                   tile_box, tile_grid)
 from genmicro.descriptors import chords, two_point  # noqa: E402
 from genmicro.lid import levina_bickel  # noqa: E402
 from genmicro.phases import phases  # noqa: E402
@@ -91,13 +93,14 @@ def dimension(d, seed):
 def main(rep, tag=None):
     OUT.mkdir(parents=True, exist_ok=True)
     prefix = f"rep{rep}" if tag is None else f"rep{rep}_{tag}"
-    out = OUT / (f"rep{rep}.json" if tag is None else f"width_{tag}_rep{rep}.json")  # not matched by rep*.json
+    name = f"rep{rep}.json" if tag is None else f"width_{tag}_rep{rep}.json"
+    out = OUT / name  # not matched by rep*.json
     plane_t = sic.load_plane()
     plane = plane_t.cpu().numpy()
     held_box = [(0, 2768, plane.shape[0], plane.shape[1] - 2768)]
     held1 = describe(real_windows(plane, held_box, N_WIN, 1))
     held2 = describe(real_windows(plane, held_box, N_WIN, 2))
-    tiles = tile_grid(plane_t)
+    tiles = tile_grid(plane_t, rep)
     z = torch.randn(N_WIN, 1, K, K, device="cuda", generator=torch.Generator(device="cuda").manual_seed(9000 + rep))
     rows, samples = [], {}
     for lev, n_pairs in enumerate(LEVELS):
@@ -105,7 +108,7 @@ def main(rep, tag=None):
         if not all(p.exists() for p in paths.values()):
             break
         tile_idx = chosen_tiles(rep, lev)
-        boxes = {s: [((t // COLS) * T, (t % COLS) * T, T, T) for t in tile_idx[s]] for s in "AB"}
+        boxes = {s: [tile_box(t, rep) for t in tile_idx[s]] for s in "AB"}
         real = {s: describe(real_windows(plane, boxes[s], N_WIN, 10 + lev + (s == "B"))) for s in "AB"}
         real_ab = {k: np.concatenate([real["A"][k][:N_WIN // 2], real["B"][k][:N_WIN // 2]]) for k in ("pixels", "two_point", "chords", "pore", "inception")}
         real_ab["diameter"] = np.concatenate([real["A"]["diameter"], real["B"]["diameter"]])
